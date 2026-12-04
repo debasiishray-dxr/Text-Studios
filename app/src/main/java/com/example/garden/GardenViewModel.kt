@@ -22,6 +22,9 @@ data class VideoExportUiState(
   val mode: VideoAnimationMode = VideoAnimationMode.WRITING,
   val resolution: VideoResolution = VideoResolution.HD_720P,
   val frameRate: VideoFrameRate = VideoFrameRate.FPS_30,
+  val timingMode: VideoTimingMode = VideoTimingMode.SPEED,
+  val speedMultiplier: Float = 1f,
+  val targetLengthSec: Float = 5f,
   val seed: Int = 7,
   val exporting: Boolean = false,
   val progressPct: Int = 0,
@@ -383,6 +386,26 @@ class GardenViewModel(application: Application) : AndroidViewModel(application) 
     }
   }
 
+  fun selectVideoTimingMode(timingMode: VideoTimingMode) {
+    _uiState.update {
+      it.copy(videoExport = it.videoExport.copy(timingMode = timingMode, statusMessage = "", lastExportedPath = null))
+    }
+  }
+
+  fun updateVideoSpeed(speed: Float) {
+    val clamped = speed.coerceIn(0.5f, 2.5f)
+    _uiState.update {
+      it.copy(videoExport = it.videoExport.copy(speedMultiplier = clamped, statusMessage = "", lastExportedPath = null))
+    }
+  }
+
+  fun updateVideoTargetLength(seconds: Float) {
+    val clamped = seconds.coerceIn(2f, 15f)
+    _uiState.update {
+      it.copy(videoExport = it.videoExport.copy(targetLengthSec = clamped, statusMessage = "", lastExportedPath = null))
+    }
+  }
+
   fun regrowVideoSeed() {
     val newSeed = Random.nextInt(1, 1_000_000)
     _uiState.update {
@@ -426,6 +449,9 @@ class GardenViewModel(application: Application) : AndroidViewModel(application) 
           typeface = engine.typeface,
           width = ve.resolution.width.toFloat(),
           height = ve.resolution.height.toFloat(),
+          timingMode = ve.timingMode,
+          speedMultiplier = ve.speedMultiplier,
+          targetLengthSec = ve.targetLengthSec,
         )
         val result = GardenMp4Encoder.exportMp4(
           context = context,

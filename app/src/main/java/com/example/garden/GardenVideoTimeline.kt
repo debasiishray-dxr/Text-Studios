@@ -23,6 +23,11 @@ enum class VideoFrameRate(val fps: Int, val label: String) {
   FPS_60(60, "60 FPS"),
 }
 
+enum class VideoTimingMode(val id: String, val label: String) {
+  SPEED("speed", "Speed"),
+  LENGTH("length", "Video length"),
+}
+
 private class LayoutSnapshot(
   val fontSize: Float,
   val caretX: Float,
@@ -46,6 +51,9 @@ class GardenVideoTimeline(
   val typeface: Typeface,
   val width: Float,
   val height: Float,
+  val timingMode: VideoTimingMode = VideoTimingMode.SPEED,
+  val speedMultiplier: Float = 1f,
+  val targetLengthSec: Float = 5f,
 ) {
   companion object {
     private const val STEP_MS = 1000.0 / 60.0 // 60Hz layout physics simulation step
@@ -71,6 +79,8 @@ class GardenVideoTimeline(
   private val uncutTimes: Array<Double?>
 
   private val snapshots: List<LayoutSnapshot>
+  private val baseDurationMs: Double
+  private val timeScale: Double
   val durationMs: Double
 
   private fun measureWidth(ch: Char): Float {
@@ -145,7 +155,7 @@ class GardenVideoTimeline(
           )
         }
       }
-      durationMs = WRITING_LEAD_MS + n * charStepMs + WRITING_HOLD_MS
+      baseDurationMs = WRITING_LEAD_MS + n * charStepMs + WRITING_HOLD_MS
     } else {
       // BACKSPACE mode: full garden already in bloom, then characters wither right-to-left
       for (i in 0 until n) {
@@ -174,7 +184,20 @@ class GardenVideoTimeline(
           uncutTimes[i - 1] = dTime
         }
       }
-      durationMs = BACKSPACE_HOLD_START_MS + n * backspaceStepMs + BACKSPACE_HOLD_END_MS
+      baseDurationMs = BACKSPACE_HOLD_START_MS + n * backspaceStepMs + BACKSPACE_HOLD_END_MS
+    }
+
+    when (timingMode) {
+      VideoTimingMode.SPEED -> {
+        val sp = speedMultiplier.coerceIn(0.4f, 3.0f).toDouble()
+        timeScale = sp
+        durationMs = baseDurationMs / sp
+      }
+      VideoTimingMode.LENGTH -> {
+        val targetMs = targetLengthSec.coerceIn(1.5f, 20f).toDouble() * 1000.0
+        durationMs = targetMs
+        timeScale = baseDurationMs / targetMs
+      }
     }
 
     originalEndEls = nodes.map { it.endEls }
@@ -195,7 +218,7 @@ class GardenVideoTimeline(
   }
 
   private fun simulateLayoutSnapshots(): List<LayoutSnapshot> {
-    val totalSteps = (durationMs / STEP_MS).toInt() + 2
+    val totalSteps = (baseDurationMs / STEP_MS).toInt() + 2
     val out = ArrayList<LayoutSnapshot>(totalSteps)
     val n = nodes.size
 
@@ -260,7 +283,7 @@ class GardenVideoTimeline(
   }
 
   fun drawFrame(canvas: Canvas, rawTimeMs: Double) {
-    val t = rawTimeMs.coerceIn(0.0, durationMs)
+    val t = (rawTimeMs.coerceIn(0.0, durationMs) * timeScale).coerceIn(0.0, baseDurationMs)
     val exactStep = t / STEP_MS
     val s0Idx = floor(exactStep).toInt().coerceIn(0, snapshots.lastIndex)
     val s1Idx = min(snapshots.lastIndex, s0Idx + 1)

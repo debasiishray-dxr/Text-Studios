@@ -85,5 +85,33 @@ class ExampleRobolectricTest {
     backspace.drawFrame(canvas1080, backspace.durationMs * 0.6)
     backspace.drawFrame(canvas1080, backspace.durationMs)
     bmp1080.recycle()
+
+    val fast = GardenVideoTimeline(
+      rawText = "DXR bloom",
+      mode = VideoAnimationMode.WRITING,
+      seed = 7,
+      palette = GardenPalettes.ALL[0],
+      settings = GardenSettings(boil = true, recoil = 60f, density = 1.5f),
+      typeface = Typeface.SERIF,
+      width = 1280f,
+      height = 720f,
+      timingMode = com.example.garden.VideoTimingMode.SPEED,
+      speedMultiplier = 2.0f,
+    )
+    assertEquals(writing.durationMs / 2.0, fast.durationMs, 1.0)
+
+    val fixedLength = GardenVideoTimeline(
+      rawText = "DXR bloom",
+      mode = VideoAnimationMode.WRITING,
+      seed = 7,
+      palette = GardenPalettes.ALL[0],
+      settings = GardenSettings(boil = true, recoil = 45f, density = 1.2f),
+      typeface = Typeface.SERIF,
+      width = 1280f,
+      height = 720f,
+      timingMode = com.example.garden.VideoTimingMode.LENGTH,
+      targetLengthSec = 8.0f,
+    )
+    assertEquals(8000.0, fixedLength.durationMs, 0.1)
   }
 }

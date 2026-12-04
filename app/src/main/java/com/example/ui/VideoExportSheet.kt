@@ -34,6 +34,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -73,6 +75,8 @@ import com.example.garden.TypeGardenUiState
 import com.example.garden.VideoAnimationMode
 import com.example.garden.VideoFrameRate
 import com.example.garden.VideoResolution
+import com.example.garden.VideoTimingMode
+import kotlin.math.roundToInt
 import com.example.ui.theme.DmMonoFontFamily
 import com.example.ui.theme.NoirBlack
 import com.example.ui.theme.NoirBorder
@@ -101,6 +105,9 @@ fun VideoExportSheet(
     ve.text,
     ve.mode,
     ve.seed,
+    ve.timingMode,
+    ve.speedMultiplier,
+    ve.targetLengthSec,
     uiState.paletteIndex,
     uiState.settings,
   ) {
@@ -113,6 +120,9 @@ fun VideoExportSheet(
       typeface = viewModel.engine.typeface,
       width = 1280f,
       height = 720f,
+      timingMode = ve.timingMode,
+      speedMultiplier = ve.speedMultiplier,
+      targetLengthSec = ve.targetLengthSec,
     )
   }
 
@@ -358,6 +368,185 @@ fun VideoExportSheet(
               )
             }
           }
+        }
+      }
+
+      // Speed / Video Length Mode
+      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+          text = stringResource(R.string.video_section_timing),
+          fontFamily = DmMonoFontFamily,
+          fontSize = 11.sp,
+          letterSpacing = 0.9.sp,
+          color = NoirSubtle,
+        )
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          VideoTimingMode.entries.forEach { tMode ->
+            OptionChip(
+              label = tMode.label,
+              selected = ve.timingMode == tMode,
+              enabled = !ve.exporting,
+              onClick = { viewModel.selectVideoTimingMode(tMode) },
+              testTag = "video_timing_${tMode.id}",
+              modifier = Modifier.weight(1f),
+            )
+          }
+        }
+
+        if (ve.timingMode == VideoTimingMode.SPEED) {
+          Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+              Text(
+                text = "Playback speed",
+                fontFamily = DmMonoFontFamily,
+                fontSize = 12.sp,
+                color = NoirOffWhite,
+              )
+              Text(
+                text = String.format("%.2fx · %.1fs", ve.speedMultiplier, previewTimeline.durationMs / 1000.0),
+                fontFamily = DmMonoFontFamily,
+                fontSize = 12.sp,
+                color = NoirSubtle,
+              )
+            }
+            Slider(
+              value = ve.speedMultiplier,
+              onValueChange = { raw ->
+                val snapped = (raw * 20f).roundToInt() / 20f
+                viewModel.updateVideoSpeed(snapped)
+              },
+              valueRange = 0.5f..2.5f,
+              enabled = !ve.exporting,
+              modifier = Modifier.testTag("video_speed_slider"),
+              colors = SliderDefaults.colors(
+                thumbColor = NoirWhite,
+                activeTrackColor = NoirWhite,
+                inactiveTrackColor = NoirBorder,
+              ),
+            )
+          }
+        } else {
+          Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+              Text(
+                text = "Target duration",
+                fontFamily = DmMonoFontFamily,
+                fontSize = 12.sp,
+                color = NoirOffWhite,
+              )
+              Text(
+                text = String.format("%.1fs", ve.targetLengthSec),
+                fontFamily = DmMonoFontFamily,
+                fontSize = 12.sp,
+                color = NoirSubtle,
+              )
+            }
+            Slider(
+              value = ve.targetLengthSec,
+              onValueChange = { raw ->
+                val snapped = (raw * 2f).roundToInt() / 2f
+                viewModel.updateVideoTargetLength(snapped)
+              },
+              valueRange = 2f..15f,
+              enabled = !ve.exporting,
+              modifier = Modifier.testTag("video_length_slider"),
+              colors = SliderDefaults.colors(
+                thumbColor = NoirWhite,
+                activeTrackColor = NoirWhite,
+                inactiveTrackColor = NoirBorder,
+              ),
+            )
+          }
+        }
+      }
+
+      // Garden Physics (Density & Cut Recoil)
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+          text = stringResource(R.string.video_section_physics),
+          fontFamily = DmMonoFontFamily,
+          fontSize = 11.sp,
+          letterSpacing = 0.9.sp,
+          color = NoirSubtle,
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Text(
+              text = stringResource(R.string.tune_density),
+              fontFamily = DmMonoFontFamily,
+              fontSize = 12.sp,
+              color = NoirOffWhite,
+            )
+            Text(
+              text = String.format("%.1fx", uiState.settings.density),
+              fontFamily = DmMonoFontFamily,
+              fontSize = 12.sp,
+              color = NoirSubtle,
+            )
+          }
+          Slider(
+            value = uiState.settings.density,
+            onValueChange = {
+              val snapped = (it * 10f).roundToInt() / 10f
+              viewModel.updateSettings(uiState.settings.copy(density = snapped))
+            },
+            valueRange = 0.5f..1.6f,
+            steps = 10,
+            enabled = !ve.exporting,
+            modifier = Modifier.testTag("video_density_slider"),
+            colors = SliderDefaults.colors(
+              thumbColor = NoirWhite,
+              activeTrackColor = NoirWhite,
+              inactiveTrackColor = NoirBorder,
+            ),
+          )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Text(
+              text = stringResource(R.string.tune_recoil),
+              fontFamily = DmMonoFontFamily,
+              fontSize = 12.sp,
+              color = NoirOffWhite,
+            )
+            Text(
+              text = "${uiState.settings.recoil.roundToInt()} px",
+              fontFamily = DmMonoFontFamily,
+              fontSize = 12.sp,
+              color = NoirSubtle,
+            )
+          }
+          Slider(
+            value = uiState.settings.recoil,
+            onValueChange = {
+              viewModel.updateSettings(uiState.settings.copy(recoil = it.roundToInt().toFloat()))
+            },
+            valueRange = 0f..80f,
+            enabled = !ve.exporting,
+            modifier = Modifier.testTag("video_recoil_slider"),
+            colors = SliderDefaults.colors(
+              thumbColor = NoirWhite,
+              activeTrackColor = NoirWhite,
+              inactiveTrackColor = NoirBorder,
+            ),
+          )
         }
       }
 

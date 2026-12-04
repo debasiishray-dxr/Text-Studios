@@ -46,6 +46,8 @@
     <string name="video_section_text">TEXT</string>
     <string name="video_use_editor_text">Use editor text</string>
     <string name="video_section_mode">ANIMATION MODE</string>
+    <string name="video_section_timing">SPEED / VIDEO LENGTH</string>
+    <string name="video_section_physics">GARDEN PHYSICS</string>
     <string name="video_section_resolution">RESOLUTION</string>
     <string name="video_section_fps">FRAME RATE</string>
     <string name="video_preview_label">PREVIEW</string>
