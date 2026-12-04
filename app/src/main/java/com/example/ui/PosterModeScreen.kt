@@ -366,6 +366,28 @@ private fun PosterControlsPanel(
           .clip(CircleShape)
           .background(if (uiState.exportBusy) NoirWhite.copy(alpha = 0.6f) else NoirWhite)
           .clickable(enabled = !uiState.exportBusy, role = Role.Button) {
+            viewModel.openVideoExport()
+          }
+          .padding(horizontal = 16.dp, vertical = 12.dp)
+          .testTag("poster_export_mp4_button"),
+        contentAlignment = Alignment.Center,
+      ) {
+        Text(
+          text = stringResource(R.string.btn_export_mp4_studio),
+          fontFamily = DmMonoFontFamily,
+          fontWeight = FontWeight.Medium,
+          fontSize = 12.sp,
+          color = NoirBlack,
+        )
+      }
+
+      Box(
+        modifier = Modifier
+          .fillMaxWidth()
+          .defaultMinSize(minHeight = 48.dp)
+          .clip(CircleShape)
+          .border(1.dp, NoirBorderStrong, CircleShape)
+          .clickable(enabled = !uiState.exportBusy, role = Role.Button) {
             viewModel.exportPosterPng(context)
           }
           .padding(horizontal = 16.dp, vertical = 12.dp)
@@ -375,9 +397,8 @@ private fun PosterControlsPanel(
         Text(
           text = stringResource(R.string.btn_export_poster_png),
           fontFamily = DmMonoFontFamily,
-          fontWeight = FontWeight.Medium,
           fontSize = 12.sp,
-          color = NoirBlack,
+          color = if (uiState.exportBusy) NoirSubtle else NoirOffWhite,
         )
       }
 

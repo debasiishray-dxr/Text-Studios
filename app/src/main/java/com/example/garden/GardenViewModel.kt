@@ -16,6 +16,19 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+data class VideoExportUiState(
+  val isOpen: Boolean = false,
+  val text: String = "DXR",
+  val mode: VideoAnimationMode = VideoAnimationMode.WRITING,
+  val resolution: VideoResolution = VideoResolution.HD_720P,
+  val frameRate: VideoFrameRate = VideoFrameRate.FPS_30,
+  val seed: Int = 7,
+  val exporting: Boolean = false,
+  val progressPct: Int = 0,
+  val statusMessage: String = "",
+  val lastExportedPath: String? = null,
+)
+
 data class TypeGardenUiState(
   val mode: AppMode = AppMode.TYPE,
   val paletteIndex: Int = 0,
@@ -27,6 +40,7 @@ data class TypeGardenUiState(
   val exportBusy: Boolean = false,
   val statusMessage: String = "",
   val typeToast: String = "",
+  val videoExport: VideoExportUiState = VideoExportUiState(),
 ) {
   val palette: GardenPalette get() = GardenPalettes.ALL[paletteIndex.coerceIn(0, GardenPalettes.ALL.lastIndex)]
 }
@@ -304,6 +318,169 @@ class GardenViewModel(application: Application) : AndroidViewModel(application) 
       } finally {
         _uiState.update { it.copy(exportBusy = false) }
       }
+    }
+  }
+
+  // ---------- Text-to-Animation MP4 Video Export ----------
+
+  fun currentEditorText(): String {
+    val cur = _uiState.value
+    val fromType = engine.liveText()
+    return when (cur.mode) {
+      AppMode.TYPE -> fromType.ifEmpty { cur.posterText.ifEmpty { "DXR" } }
+      AppMode.POSTER -> cur.posterText.ifEmpty { fromType.ifEmpty { "DXR" } }
+    }
+  }
+
+  fun openVideoExport() {
+    cancelIntro()
+    val seedText = currentEditorText().take(60)
+    _uiState.update { state ->
+      state.copy(
+        showTuneSheet = false,
+        videoExport = state.videoExport.copy(
+          isOpen = true,
+          text = seedText,
+          statusMessage = "",
+          progressPct = 0,
+          lastExportedPath = null,
+        ),
+      )
+    }
+  }
+
+  fun closeVideoExport() {
+    if (_uiState.value.videoExport.exporting) return
+    _uiState.update { it.copy(videoExport = it.videoExport.copy(isOpen = false)) }
+  }
+
+  fun updateVideoText(text: String) {
+    val clean = text.replace('\n', ' ').replace('\r', ' ').take(60)
+    _uiState.update {
+      it.copy(videoExport = it.videoExport.copy(text = clean, statusMessage = "", lastExportedPath = null))
+    }
+  }
+
+  fun useEditorTextForVideo() {
+    updateVideoText(currentEditorText())
+  }
+
+  fun selectVideoMode(mode: VideoAnimationMode) {
+    _uiState.update {
+      it.copy(videoExport = it.videoExport.copy(mode = mode, statusMessage = "", lastExportedPath = null))
+    }
+  }
+
+  fun selectVideoResolution(resolution: VideoResolution) {
+    _uiState.update {
+      it.copy(videoExport = it.videoExport.copy(resolution = resolution, statusMessage = "", lastExportedPath = null))
+    }
+  }
+
+  fun selectVideoFrameRate(frameRate: VideoFrameRate) {
+    _uiState.update {
+      it.copy(videoExport = it.videoExport.copy(frameRate = frameRate, statusMessage = "", lastExportedPath = null))
+    }
+  }
+
+  fun regrowVideoSeed() {
+    val newSeed = Random.nextInt(1, 1_000_000)
+    _uiState.update {
+      it.copy(videoExport = it.videoExport.copy(seed = newSeed, statusMessage = "", lastExportedPath = null))
+    }
+  }
+
+  private fun videoFileBaseName(ve: VideoExportUiState): String {
+    val slug = ve.text.trim()
+      .lowercase()
+      .replace(Regex("[^a-z0-9]+"), "-")
+      .trim('-')
+      .take(20)
+      .ifEmpty { "dxr" }
+    return "text-studios-$slug-${ve.mode.id}-${ve.resolution.tag}-${ve.frameRate.fps}fps"
+  }
+
+  fun exportAnimationMp4(context: Context) {
+    val cur = _uiState.value
+    val ve = cur.videoExport
+    if (ve.exporting || cur.exportBusy) return
+
+    viewModelScope.launch {
+      _uiState.update {
+        it.copy(
+          videoExport = it.videoExport.copy(
+            exporting = true,
+            progressPct = 0,
+            statusMessage = "Encoding 0% · ${ve.resolution.width}×${ve.resolution.height} · ${ve.frameRate.label}",
+            lastExportedPath = null,
+          ),
+        )
+      }
+      try {
+        val timeline = GardenVideoTimeline(
+          rawText = ve.text.ifBlank { "DXR" },
+          mode = ve.mode,
+          seed = ve.seed,
+          palette = cur.palette,
+          settings = cur.settings,
+          typeface = engine.typeface,
+          width = ve.resolution.width.toFloat(),
+          height = ve.resolution.height.toFloat(),
+        )
+        val result = GardenMp4Encoder.exportMp4(
+          context = context,
+          timeline = timeline,
+          resolution = ve.resolution,
+          frameRate = ve.frameRate,
+          baseName = videoFileBaseName(ve),
+          onProgress = { pct ->
+            _uiState.update {
+              it.copy(
+                videoExport = it.videoExport.copy(
+                  progressPct = pct,
+                  statusMessage = "Encoding $pct% · ${ve.resolution.width}×${ve.resolution.height} · ${ve.frameRate.label}",
+                ),
+              )
+            }
+          },
+        )
+        val savedNote = if (result.savedToMovies) {
+          "Saved to Movies/TextStudios/${result.fileName}"
+        } else {
+          "Exported ${result.fileName} (${result.frameCount} frames)"
+        }
+        _uiState.update {
+          it.copy(
+            videoExport = it.videoExport.copy(
+              exporting = false,
+              progressPct = 100,
+              statusMessage = savedNote,
+              lastExportedPath = result.cacheFile.absolutePath,
+            ),
+          )
+        }
+        if (!result.savedToMovies) {
+          GardenMp4Encoder.shareVideo(context, result.cacheFile, context.getString(R.string.share_video_title))
+        }
+      } catch (t: Throwable) {
+        _uiState.update {
+          it.copy(
+            videoExport = it.videoExport.copy(
+              exporting = false,
+              progressPct = 0,
+              statusMessage = context.getString(R.string.status_export_failed, t.localizedMessage ?: "codec error"),
+            ),
+          )
+        }
+      }
+    }
+  }
+
+  fun shareLastExportedMp4(context: Context) {
+    val path = _uiState.value.videoExport.lastExportedPath ?: return
+    val file = java.io.File(path)
+    if (file.exists()) {
+      GardenMp4Encoder.shareVideo(context, file, context.getString(R.string.share_video_title))
     }
   }
 }

@@ -178,5 +178,13 @@ fun TypeGardenApp(
         onDismiss = { viewModel.toggleTuneSheet(false) },
       )
     }
+
+    if (uiState.videoExport.isOpen) {
+      com.example.ui.VideoExportSheet(
+        uiState = uiState,
+        viewModel = viewModel,
+        onDismiss = { viewModel.closeVideoExport() },
+      )
+    }
   }
 }

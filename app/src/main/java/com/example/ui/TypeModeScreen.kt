@@ -349,18 +349,18 @@ fun TypeModeScreen(
         modifier = Modifier.fillMaxWidth(),
       )
 
-      // Row 2: Keyboard trigger, Clear, Tune, PNG, SVG (all outside the 4:3 stage)
+      // Row 2: Keyboard, Clear, Tune, PNG, SVG, MP4 (all outside the 4:3 stage)
       Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        // Keyboard toggle/focus pill
+        // Keyboard toggle/focus button
         val kbCd = stringResource(R.string.cd_keyboard_button)
-        Row(
+        Box(
           modifier = Modifier
-            .weight(1f)
-            .clip(RoundedCornerShape(999.dp))
+            .size(40.dp)
+            .clip(CircleShape)
             .background(if (isImeOpen) Color(0xFF1A1A1F) else Color.Transparent)
             .border(1.dp, if (isImeOpen) Color.White else NoirBorderStrong, CircleShape)
             .clickable(role = Role.Button) {
@@ -372,23 +372,15 @@ fun TypeModeScreen(
                 keyboardController?.show()
               }
             }
-            .padding(horizontal = 12.dp, vertical = 9.dp)
             .semantics { contentDescription = kbCd }
             .testTag("keyboard_toggle_button"),
-          horizontalArrangement = Arrangement.Center,
-          verticalAlignment = Alignment.CenterVertically,
+          contentAlignment = Alignment.Center,
         ) {
           Icon(
             imageVector = Icons.Outlined.Keyboard,
             contentDescription = null,
             tint = if (isImeOpen) Color.White else NoirMuted,
-            modifier = Modifier.size(16.dp),
-          )
-          Text(
-            text = " " + stringResource(R.string.btn_keyboard),
-            color = if (isImeOpen) Color.White else NoirMuted,
-            fontFamily = DmMonoFontFamily,
-            fontSize = 12.sp,
+            modifier = Modifier.size(18.dp),
           )
         }
 
@@ -432,6 +424,8 @@ fun TypeModeScreen(
           )
         }
 
+        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+
         ActionOutlinePill(
           label = stringResource(R.string.btn_png),
           textColor = NoirMuted,
@@ -448,6 +442,18 @@ fun TypeModeScreen(
           enabled = !uiState.exportBusy,
           onClick = { viewModel.exportTypeSvg(context) },
           testTag = "export_svg_button",
+        )
+
+        ActionOutlinePill(
+          label = stringResource(R.string.btn_mp4),
+          textColor = Color.White,
+          borderColor = Color.White,
+          enabled = !uiState.exportBusy,
+          onClick = {
+            keyboardController?.hide()
+            viewModel.openVideoExport()
+          },
+          testTag = "export_mp4_button",
         )
       }
     }

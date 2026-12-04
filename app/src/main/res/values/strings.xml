@@ -40,4 +40,18 @@
     <string name="status_rendering_frames">Rendering frames…</string>
     <string name="status_export_failed">Export failed: %1$s</string>
     <string name="share_garden_title">Share Type Garden</string>
+    <string name="btn_mp4">MP4</string>
+    <string name="btn_export_mp4_studio">Export MP4 video</string>
+    <string name="video_export_title">Video Export</string>
+    <string name="video_section_text">TEXT</string>
+    <string name="video_use_editor_text">Use editor text</string>
+    <string name="video_section_mode">ANIMATION MODE</string>
+    <string name="video_section_resolution">RESOLUTION</string>
+    <string name="video_section_fps">FRAME RATE</string>
+    <string name="video_preview_label">PREVIEW</string>
+    <string name="video_btn_export">Export MP4 video</string>
+    <string name="video_btn_share">Share saved MP4</string>
+    <string name="video_btn_replay">Replay</string>
+    <string name="cd_video_preview">Animated MP4 video preview</string>
+    <string name="share_video_title">Share MP4 video</string>
 </resources>
