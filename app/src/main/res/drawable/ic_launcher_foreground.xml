@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Curving cobalt vine stem rising through the letter -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M37,81 C42,67 48,58 55,47 C58,42 60,38 62,34"
+        android:strokeColor="#3257FF"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.2" />
+
+    <!-- Left cobalt botanical leaf -->
+    <path
+        android:fillColor="#3257FF"
+        android:pathData="M45,63 C35,62 29,56 27,48 C35,48 43,53 45,63 Z" />
+
+    <!-- Right cobalt botanical leaf -->
+    <path
+        android:fillColor="#3257FF"
+        android:pathData="M53,53 C63,52 71,56 75,64 C66,65 57,61 53,53 Z" />
+
+    <!-- Crisp white editorial serif letterform bar (T stem) woven with vine -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,39 L58,39 L58,44 L50,44 L50,74 L55,74 L55,78 L37,78 L37,74 L42,74 L42,44 L34,44 Z" />
+
+    <!-- Layered crimson rose bloom (back & front petals) -->
+    <path
+        android:fillColor="#FF1400"
+        android:pathData="M62,25 C69,25 74,30 74,36 C74,43 68,48 61,48 C54,48 49,43 49,36 C49,30 55,25 62,25 Z" />
+    <path
+        android:fillColor="#FF1400"
+        android:pathData="M52,32 C56,28 62,29 64,34 C66,39 62,45 56,46 C50,47 46,42 47,36 C48,34 50,33 52,32 Z" />
+    <path
+        android:fillColor="#FF1400"
+        android:pathData="M71,32 C75,35 76,41 72,46 C68,50 61,49 58,44 C56,39 60,33 66,31 C68,31 70,31 71,32 Z" />
+
+    <!-- Signature blush rose spiral inside petals -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M61.5,36.5 C61.5,34.5 64,34 65,35.8 C66.2,38 64,41 61,41 C57.2,41 55.2,37.8 56.2,34.2 C57.4,30 62.5,28.8 66.8,31"
+        android:strokeColor="#FFB4A8"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.1" />
+</vector>
