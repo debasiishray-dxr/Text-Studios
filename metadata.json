@@ -1,5 +1,5 @@
 {
-  "name": "Text Studio",
+  "name": "Text Studios",
   "description": "Living 4:3 typographic lyric video studio by DXR where stems, leaves, and roses grow out of letters as you type.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

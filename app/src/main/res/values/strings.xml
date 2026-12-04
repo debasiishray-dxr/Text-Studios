@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Text Studio</string>
+    <string name="app_name">Text Studios</string>
     <string name="creator_label">CREATED BY</string>
     <string name="creator_name">DXR</string>
     <string name="mode_type">Type</string>

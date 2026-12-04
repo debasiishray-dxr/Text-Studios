@@ -61,7 +61,7 @@ class GardenViewModel(application: Application) : AndroidViewModel(application) 
     introJob?.cancel()
     introJob = viewModelScope.launch {
       delay(350L)
-      val intro = "bloom"
+      val intro = "DXR"
       for (ch in intro) {
         if (_uiState.value.mode != AppMode.TYPE) break
         engine.addChar(ch)

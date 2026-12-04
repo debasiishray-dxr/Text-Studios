@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Text Studio"
+rootProject.name = "Text Studios"
 
 include(":app")
